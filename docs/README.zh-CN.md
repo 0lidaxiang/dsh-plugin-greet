@@ -1,336 +1,113 @@
-<p align="center">
-  <img src="readme-hero.webp" alt="dsh-plugin-greet——你的第一个 DeepSeek Harness 插件" width="100%">
-</p>
-
-# dsh-plugin-greet
+# 月球港报到处 · dsh-plugin-greet
 
 [English](../README.md) | 简体中文
 
-一个面向新手、可直接安装的 DeepSeek Harness 社区插件，用来演示 Bundle 分发、Profile 装配、插件配置、新版 `defineTool()` 接口、结构化输出、输入校验、自动测试和真实模型调用。
+今天你在月球港值班。先接待一位访客，再给港口起个呼号。等下一班接手时，看看它还记不记得上一个人是谁。这个 DeepSeek Harness 社区插件带你亲手装一个插件、看懂一次调用、改一项配置。
 
-> 本项目是社区示例，不是 DeepSeek AI 官方插件。DeepSeek Harness 目前仍处于 Developer Preview，后续版本可能需要调整兼容性。
+## 开港
 
-![greet 工具调用结果](greet-tool-result.png)
+建议使用 Node.js 24.x 的 24.22.3 或更高版本，并准备好 pnpm 10（可用 `npm install -g pnpm@10.32.1` 安装）。先停掉正在运行的 dsh Web，把 GitHub 版装进 `web` Profile，再启动它。
 
-## 你能学到什么
-
-项目把核心实现保留在一个小型入口文件中，让新手可以顺着完整链路阅读：
-
-```text
-用户提示词
-  → 模型决定调用 greet 工具
-  → 参数 Schema 检查数据结构
-  → execute 校验并规范化参数
-  → 工具返回结构化数据
-  → output.render 生成模型可读文本
-  → 模型组织最终回复
+```sh
+npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/refs/heads/master.tar.gz
+npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ```
 
-这个示例涵盖：
+打开终端打印的完整地址，在 Web 界面选择已配置的模型和**标准模式**。插件列表里可以找到**月球港报到处 · Greet**。这个 GitHub 版带有 `greet` 和 `guestbook` 两个工具，包内版本号暂时沿用 `0.3.6`。从 npm 安装 `0.3.6` 得到的是原版问候工具。[已发布版与安装说明](https://github.com/0lidaxiang/dsh-plugin-greet/blob/v0.3.6/docs/README.zh-CN.md#从-npm-安装)
 
-- 导出经过校验的插件 `Config`
-- 注入并使用 Harness 的 `tools` 服务
-- 使用新版 `defineTool()` Schema DSL 注册工具
-- 必填和可选工具参数
-- 中文和英文问候
-- 友好和正式两种语气
-- 结构化规范输出与文本渲染
-- 清晰、可操作的参数错误
-- 单元测试和 CI 打包检查
+## 第一关 · 接待 Ada
 
-## 工具约定
+> 请调用 greet 工具，用友好的英文欢迎 Ada。
 
-插件向模型注册一个名为 `greet` 的工具。
+展开对话里的 `greet` 工具调用，在 **IN** 里找到 `Ada`，在 **OUT** 里找到 `Hello, Ada!`。模型最后怎么接话由它决定。以后想确认一个插件到底收到了什么、做了什么，就看这一行。
 
-### 输入
+![展开 greet 调用后，IN 显示 Ada，OUT 显示 Hello, Ada!](greet-tool-result.png)
 
-| 字段 | 必填 | 可选值 | 默认值 |
-| --- | --- | --- | --- |
-| `name` | 是 | 非空字符串，最多 80 个字符 | — |
-| `language` | 否 | `en`、`zh` | 插件配置 |
-| `style` | 否 | `friendly`、`formal` | 插件配置 |
+## 第二关 · 给月球港换个呼号
 
-插件会移除 `name` 开头和结尾的空白。未知参数、空名字、不支持的语言和不支持的语气都会返回明确错误。
+自己想个呼号，先对模型保密。停掉 dsh，打开 `~/.dsh/profiles/web/cordis.patch.yml`。如果设置过 `DSH_HOME`，文件在 `$DSH_HOME/profiles/web` 下。把下面这一项追加到已有 YAML 列表里。如果文件只有 `[]`，就用下面的内容替换空列表。已经有 `greet-tool` 配置的，直接修改那一项，保留其他自定义设置。
 
-### 输出
+```yaml
+- id: greet-tool
+  config:
+    greeting: Moonbase 7 calling
+```
 
-工具的规范结果是结构化数据：
+重新运行 `npx @deepseek-ai/dsh@0.2.2-rc.5 web`，**原样发送第一关那句话**。使用示例呼号时，新的 **OUT** 是 `Moonbase 7 calling, Ada!`。你一句提示都没改，工具已经用上了本地配置。这一项控制友好英文问候的开头。
+
+## 第三关 · 接待一位大使
+
+下一位来客叫小满。想办法让工具的 **OUT** 恰好是 `您好，小满。`。自己给模型下指令，然后展开调用，看它填了哪几个参数。
+
+<details>
+<summary>揭晓一种解法</summary>
+
+> 请调用 greet，用正式的中文向小满问好。
 
 ```json
-{
-  "message": "Hello, Ada!",
-  "name": "Ada",
-  "language": "en",
-  "style": "friendly"
-}
+{ "name": "小满", "language": "zh", "style": "formal" }
 ```
 
-`output.render` 会把这个结果转换成模型可读文本：
+现在只把语气改成友好，再看一次就会得到 `你好，小满！`。
 
-```text
-Hello, Ada!
-```
+</details>
 
-这样其他插件或策略可以使用结构化字段，同时不需要让模型读取原始 JSON。
+## 交班 · 访客簿还记得谁
 
-## 问候示例
+> 请先用 greet 欢迎小满，再用 guestbook 给她签到。
 
-| 语言 | 语气 | 结果 |
+这次可以找到两条工具调用。第二条的参数是 `{"action":"record","name":"小满"}`，结果是 `小满 checked in.`。现在**开一个新对话**，继续用同一套 Harness 存储，向下一班打听访客的名字。
+
+> 请用 guestbook 查一下，上一位签到的访客是谁？
+
+这次的 **IN** 是 `{"action":"last"}`，**OUT** 是 `The last visitor was 小满.`。中间重启 dsh 也能查到。你还可以只问候另一位来客，然后猜猜再翻访客簿会看到谁。
+
+## 工具速查
+
+| 工具 | 参数 | 结果 |
 | --- | --- | --- |
-| 英文 | 友好 | `Hello, Ada!` |
-| 英文 | 正式 | `Greetings, Ada.` |
-| 中文 | 友好 | `你好，小明！` |
-| 中文 | 正式 | `您好，小明。` |
+| `greet` | 必填 `name`。可选 `language`（`en`、`zh`）和 `style`（`friendly`、`formal`）。 | 返回 `message`、`name`、`language`、`style`，并把问候语渲染为文本。 |
+| `guestbook` | `action: "record"` 和 `name` | 保存最近一次签到，返回 `{"status":"recorded","name":"小满"}`。 |
+| `guestbook` | `action: "last"` | 返回 `{"status":"last","name":"小满"}`。首位访客签到前返回 `{"status":"empty"}`。 |
+
+两个工具都会去掉名字首尾空白，接受 1–80 个字符。普通问候只生成问候结果。签到会替换 Harness 存储域 `greet_guestbook` 里的上一个名字，共用这份存储的对话都能读取。Web Profile 自带 `storageDomain` 服务，只有工具服务的精简 Profile 也可以单独使用 `greet`。
+
+默认配置为 `greeting: Hello`、`punctuation: "!"`、`defaultLanguage: en` 和 `defaultStyle: friendly`。自定义设置应写在同一个 Profile 配置项里。模型省略语言或语气时，工具采用对应的默认值。`greeting` 和 `punctuation` 控制友好英文问候。正式英文会返回 `Greetings, Ada.`。
 
 ## 支持的 dsh 版本
 
-`dsh-plugin-greet@0.3.6` 推荐搭配 **`@deepseek-ai/dsh@0.2.2-rc.1`**，要求 Node.js `>=24.9.0`。旧版 **`0.2.1-rc.5`** 和预览版 **`0.2.2-alpha.2`** 也继续支持。兼容结论针对这三个精确版本，不代表所有 `0.2.x` 都已验证。
+核验日期为 2026 年 12 月 1 日。下表列的是 GitHub 版适配的具体宿主版本。当前两个上游发布渠道都有对应的源码标签。[推荐的 dsh 发布版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) · [预览版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
 
-最近验证日期：**2026 年 11 月 11 日**。
-
-| 已验证的插件版本 | dsh 版本 | 状态 |
+| Harness | 宿主的 Node.js 要求 | 适用场景 |
 | --- | --- | --- |
-| `0.3.6` | `0.2.2-rc.1` | 支持；推荐安装版本；要求 Node.js `>=24.9.0`；当前 CI 覆盖 |
-| `0.3.6` | `0.2.1-rc.5` | 支持；兼容 Node.js 22；当前 CI 覆盖 |
-| `0.3.6` | `0.2.2-alpha.2` | 支持的预览版；要求 Node.js `>=24.9.0`；当前 CI 覆盖 |
-| `0.3.2` | `0.2.0-rc.2` / `0.2.1-alpha.1` | 10 月 7 日验证通过；未用插件 `0.3.6` 重新验证 |
-| `0.3.0` / `0.3.1` | `0.1.2-rc.1` | 仅有历史验证；10 月 7 日全新安装复查在 Web 启动时缺少 HMR 服务 |
-| `0.3.0` / `0.3.1` | `0.1.5-alpha.1` | 仅有历史验证；10 月 7 日全新安装复查出现上游 peer 依赖冲突 |
-| `0.3.0` | `0.1.1-rc.1` | 仅有历史验证；未用插件 `0.3.6` 重新验证 |
-| `0.1.x` | `0.1.0-rc.6` | 最初插件的目标版本；未用插件 `0.3.6` 重新验证 |
-| 任意 | 其他 dsh 版本 | 未验证；使用前应运行兼容性检查 |
+| `0.2.2-rc.5` | `>=24.9.0` | npm 的 `latest` 和 `next`，上手教程使用此版。 |
+| `0.2.3-alpha.3` | `^24.22.3 \|\| >=26.13.1` | npm 的 `alpha`。体验时将安装和启动命令里的 dsh 同时换成此版本。 |
+| `0.2.2-rc.1`、`0.2.2-alpha.2` | `>=24.9.0` | 继续支持的旧版本。 |
+| `0.2.1-rc.5` | `^22.19.0 \|\| >=24.0.0` | 仍需使用 Node.js 22 时可选。 |
 
-当前 CI 覆盖 dsh `0.2.1-rc.5` 搭配 Node.js 22.19／24，以及 dsh `0.2.2-alpha.2`／`0.2.2-rc.1` 搭配 Node.js 24.9／24，检查单元测试、通过 Profile CLI 安装插件打包产物、四种问候、非法参数、Web 启动、启动令牌登录和 HTML 响应，不包含真实模型请求。可查看 [CI 结果](https://github.com/0lidaxiang/dsh-plugin-greet/actions)。
+包里保留了历史 `dsh-tools` peer 范围。原版问候插件与更早宿主的验证记录见 [v0.3.6 兼容表](https://github.com/0lidaxiang/dsh-plugin-greet/blob/v0.3.6/docs/README.zh-CN.md#支持的-dsh-版本)。
 
-旧 Harness `0.1.2-rc.1` 和 `0.1.5-alpha.1` 的宽松上游依赖范围如今可能解析出不兼容的服务。全新安装失败，不等于问候实现在已有旧环境中必然不兼容；本次未重新验证这些已有环境。新安装请使用上方三个明确支持的版本之一。
+## 卡住时查这里
 
-`@deepseek-ai/dsh-tools` 的 peer 声明保留了历史范围，供已有安装使用。满足该声明，不等于对应 dsh 已经过兼容验证。新的 Harness 版本需要重新运行兼容性检查，通过后再加入支持列表。
+- **只有聊天回复。** 切到标准模式，明确让模型使用 `greet` 或 `guestbook`，展开工具调用核对结果。
+- **找不到工具。** 运行 `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config`，查找 `greet-tool`。如果没有，重做开港步骤，再启动同一个 Profile。如果只缺 `guestbook`，检查是否装了 GitHub 版，以及当前 Profile 是否提供持久化存储。使用 `0.2.3-alpha.3` 时，还可以在聊天框输入 `@` 选中已安装插件，查看版本和启用状态。
+- **呼号没变。** 核对当前 Profile、`greet-tool` 拼写以及工具实际收到的语言和语气。编辑配置后重新启动 Web。
+- **浏览器要求登录。** 打开当前 dsh 进程打印的完整地址，保留 `?token=…`。
+- **安装时提示缺少 peer。** Profile 从宿主获取工具服务。先核对 dsh 版本，再用 `--dump-config` 检查最终配置。
 
-如需使用已验证的预览版，请把下方安装和启动命令中的 `@deepseek-ai/dsh@0.2.2-rc.1` 统一替换为 `@deepseek-ai/dsh@0.2.2-alpha.2`。
+## 想自己写一个插件
 
-## 从 npm 安装
-
-dsh `0.2.1-rc.5` 使用 Node.js `^22.19.0` 或 `>=24.0.0`；`0.2.2-alpha.2` 和 `0.2.2-rc.1` 要求 `>=24.9.0`。安装 pnpm（`npm install -g pnpm@10.32.1`）以管理 Profile 插件。开发依赖以 Harness `0.2.1-rc.5` 为基准，CI 同时验证 `0.2.2-alpha.2` 和 `0.2.2-rc.1`。以下命令固定使用本仓库已验证的默认发布版。
-
-先停止正在运行的 DeepSeek Harness，然后把包装进 `web` Profile：
-
-```sh
-npx @deepseek-ai/dsh@0.2.2-rc.1 plugin --profile web add dsh-plugin-greet@0.3.6
-```
-
-`0.3.6` 新增 Harness `0.2.2-rc.1` 兼容支持，问候行为不变。`0.3.3` 更新了新版安装器要求的兼容声明，并适配预览版拆分后的工具执行器和批量调用测试，问候行为与 `0.3.0` 相同。
-
-这条命令不只是普通的 `npm install`：它会把包装进指定的 Harness Profile，并把包声明的 Bundle 加入 Profile 组合配置。
-
-启动前确认 Bundle 已进入最终配置：
-
-```sh
-npx @deepseek-ai/dsh@0.2.2-rc.1 --profile web --dump-config
-```
-
-然后启动 Web UI：
-
-```sh
-npx @deepseek-ai/dsh@0.2.2-rc.1 web
-```
-
-## 调用工具
-
-使用启动命令自动打开的页面，或打开终端打印的完整地址，保留其中的 `?token=...` 参数。默认端口为 3080。首次访问会建立浏览器登录状态，然后跳转到不带参数的地址；没有有效登录状态时，直接打开裸地址会返回 401。随后发送：
-
-```text
-请务必调用 greet 工具，用友好的英文向 Ada 问好。
-```
-
-预期工具调用：
-
-```text
-IN  { "name": "Ada", "language": "en", "style": "friendly" }
-OUT Hello, Ada!
-```
-
-再试试正式中文：
-
-```text
-请务必调用 greet 工具，用正式中文向小明问好。
-```
-
-预期结果：
-
-```text
-IN  { "name": "小明", "language": "zh", "style": "formal" }
-OUT 您好，小明。
-```
-
-插件不会监听 `Hello` 等关键词。它只是让模型能够使用 `greet` 工具，是否调用由模型决定。明确指定 `greet` 工具，更容易稳定验证插件行为。
-
-## 配置插件
-
-导出的配置 Schema 提供以下默认值：
-
-```yaml
-greeting: Hello
-punctuation: "!"
-defaultLanguage: en
-defaultStyle: friendly
-```
-
-如需覆盖默认值，可在更晚应用的 patch 层中重新声明插件行，例如 Profile 自己的 `cordis.patch.yml`：
-
-```yaml
-- insert:
-    - id: greet-tool
-      name: dsh-plugin-greet
-      config:
-        greeting: Hi
-        punctuation: "!"
-        defaultLanguage: en
-        defaultStyle: friendly
-```
-
-使用这份配置后，只传入 `{ "name": "Grace" }` 会返回 `Hi, Grace!`。
-
-`greeting` 和 `punctuation` 用于自定义友好英文输出；中文和正式措辞使用上表示例中的内置文本。模型省略参数时，插件才会使用 `defaultLanguage` 和 `defaultStyle`。
-
-后应用的 patch 会替换整行配置，而不是深度合并单个字段。因此请把 `id`、`name` 和完整的 `config` 放在一起。
-
-## 从 GitHub 安装
-
-安装当前开发分支：
-
-```sh
-npx @deepseek-ai/dsh@0.2.2-rc.1 plugin --profile web add \
-  github:0lidaxiang/dsh-plugin-greet#master
-```
-
-稳定使用建议选择已发布的 npm 版本、release tag 或具体 commit SHA。
-
-## 本地开发安装
-
-在仓库上一级目录执行：
-
-```sh
-npx @deepseek-ai/dsh@0.2.2-rc.1 plugin --profile web add ./dsh-plugin-greet
-```
-
-修改代码后重启 DeepSeek Harness，再通过聊天窗口验证工具调用。
-
-## 开发与测试
-
-安装依赖并运行单元测试：
+从 Bundle 里的插件行开始，顺着 `apply`、`defineTool`、`execute` 和 `output.render` 读一次调用。访客簿还能演示怎样按需注入存储服务、等写入成功再回报签到结果，以及卸载时怎样关闭存储域。[Bundle 配置](../cordis.patch.yml) · [插件源码](../index.js)
 
 ```sh
 npm ci
-npm test
-```
-
-执行完整本地检查，包括 npm 发布包预览：
-
-```sh
 npm run check
+npm run test:compat -- 0.2.2-rc.5
+npm run test:compat -- 0.2.3-alpha.3
 ```
 
-测试会导入真实 Harness 工具接口，并覆盖配置默认值、工具注册信息、四种问候模式、结构化输出渲染、空白处理、非法值、未知参数和长度限制。GitHub Actions 会在 Node.js 22.19 和 24 上执行这些检查。
+`npm run check` 运行单元测试并检查 npm 包内容。兼容性检查会在隔离的 `DSH_HOME` 中，用真实 CLI 安装打包产物，验证终端输入输出、工具调用、Web 登录，并用两个先后启动的 Web 进程跑完教程。整套验证无需模型密钥。CI 还会检查表中的旧版组合。[CI 记录](https://github.com/0lidaxiang/dsh-plugin-greet/actions/workflows/ci.yml)
 
-运行与 CI 相同的兼容性检查（需要 pnpm 和 npm registry 网络访问）：
+要试本地改动，在插件仓库根目录运行 `npm pack`，将输出的 `.tgz` 绝对路径传给同一条 `plugin --profile web add` 命令。维护者的 OIDC 发布步骤见[发布指南](releasing.md)。
 
-```sh
-npm run test:compat -- 0.2.1-rc.5
-npm run test:compat -- 0.2.2-alpha.2 # Node.js >=24.9.0
-npm run test:compat -- 0.2.2-rc.1 # Node.js >=24.9.0
-```
-
-每次检查会在临时目录安装指定 Harness，使用该版本运行单元测试，再把当前代码打包，通过真实 Profile CLI 安装 tarball，并在本机回环地址的空闲端口启动 Web。检查覆盖四种问候、非法参数、启动令牌登录流程和 HTML 响应，结束后停止服务并删除临时 Profile。检查不会调用模型或使用你现有的 Profile。CI 使用兼容性表中列出的 Node／Harness 组合；安装时会强制检查宿主的 Node 版本要求。
-
-升级 Harness 开发包时要同步更新 Cordis：`0.2.1-rc.5` 要求 `~4.0.5`，`0.2.2-alpha.2` 要求 `~4.0.6-alpha.1`，`0.2.2-rc.1` 要求 `~4.1.0`。兼容性脚本会从官方 npm registry 读取所选版本的 Cordis peer 要求，不再复用开发环境中的固定版本。`dsh-tools` 和 `dsh-system-prompt` 应固定为匹配版本；`dsh-tools` 的 npm `latest` 标签并不跟随 CLI 的 `latest` 标签。
-
-`0.2.2-alpha.2` 和 `0.2.2-rc.1` 的独立测试会加载 `@deepseek-ai/dsh-tool-executor-native`，并使用 `tools.execute({ calls, signal })` 批量调用接口。正常 Web Profile 已提供执行器，插件本身仍只注册 `greet`；Web 探针直接使用宿主执行器，不额外加载一个。
-
-发布后，可以验证从 npm 安装的版本，而非本地打包产物：
-
-```sh
-npm run test:compat -- 0.2.2-rc.1 --published
-```
-
-## 使用 OIDC 发布
-
-维护者的完整发布步骤见 [Releasing dsh-plugin-greet](releasing.md)。
-
-GitHub Actions 的 `Publish npm package` 工作流首先验证 npm 12 默认策略安装、插件兼容性以及真实终端输入输出。使用 `publish=false` 可以排练而不发布。正式发布时，更新包及锁文件版本，推送匹配的 `vX.Y.Z` 标签，再从该标签以 `publish=true` 手动执行工作流。受保护的 `npm-publish` 作业通过 OIDC 发布已经验证的 tarball，不保存 npm 写入令牌。
-
-`dsh-plugin-greet` 的 npm 可信发布者需要授权 GitHub 仓库 `0lidaxiang/dsh-plugin-greet`、工作流 `publish.yml`、环境 `npm-publish`，并允许直接 `npm publish`。现有用户无需因为发布流程配置而重新安装或修改配置。
-
-## 常见问题
-
-### 模型回复了，但没有调用 `greet`
-
-请明确发送“请务必调用 greet 工具……”。普通的 `Hello` 或“你好”不会强制触发工具。
-
-### 工具列表中找不到 `greet`
-
-停止正在运行的 Harness，重新安装到同一个 Profile，使用 `--dump-config` 检查配置，然后重启 Web UI。
-
-### `npm install dsh-plugin-greet` 成功了，但工具仍然不存在
-
-普通 npm 安装只会把依赖加入当前 Node.js 项目。请使用 `dsh plugin --profile <name> add ...` 把 Bundle 安装并装配进 Harness Profile。
-
-### Web 页面返回 401
-
-打开当前 Harness 进程在终端打印的完整启动地址，保留 `?token=...` 参数以建立浏览器登录状态。旧进程的令牌，或没有有效登录状态时使用的裸地址，都无法完成登录。
-
-### 安装时提示缺少 Harness peer 依赖
-
-官方 Profile 关闭了自动安装 peer 依赖，在启动时从宿主解析 Harness 服务，因此 pnpm 在安装阶段可能提示缺少 peer。确认使用上方列出的兼容版本，检查 `--dump-config`，再重启 Harness。不要为了消除警告而给 Profile 单独安装一份 `dsh-tools`，插件应使用宿主的服务。
-
-### 安装被拒绝，提示版本不兼容
-
-新版 Harness 会强制检查声明的 `dsh-tools` peer 范围。使用当前兼容性表中的 dsh 版本时，请升级到 `dsh-plugin-greet@0.3.6`。pnpm 安装时的缺少 peer 警告，与 Harness 拒绝不支持的版本是两种情况。其他 dsh 版本应先完成兼容性验证，再加入声明。
-
-### 修改配置后没有生效
-
-确认后应用的 patch 使用相同的 `id`（`greet-tool`），并同时写出包 `name` 和完整 `config`。
-
-### Harness 源码仓库在 `git pull` 后无法启动
-
-切换到支持的 Node.js 版本，刷新依赖，清理旧生成产物后再构建：
-
-```sh
-nvm use 24.9.0
-pnpm install --frozen-lockfile
-pnpm run clean
-pnpm run build
-pnpm dsh --profile web --no-open
-```
-
-## 文件结构
-
-```text
-dsh-plugin-greet/
-├── .github/
-│   ├── assets/social-preview.png # GitHub 社交预览图
-│   └── workflows/ci.yml          # 自动测试与打包检查
-├── docs/
-│   ├── README.zh-CN.md       # 中文文档
-│   ├── greet-tool-result.png # README 截图
-│   └── readme-hero.webp      # 轻量 README 横幅
-├── scripts/check-compat.mjs # 发布包安装与 Web 兼容性检查
-├── scripts/fixtures/        # 临时 Web Profile 使用的工具运行时探针
-├── tests/greet.test.js       # Node.js 单元测试
-├── cordis.patch.yml          # 把插件插入 Profile
-├── index.js                  # Config 与 greet 工具实现
-├── package-lock.json         # 可复现的依赖版本
-├── package.json              # npm 包与 dsh.bundle 信息
-└── LICENSE
-```
-
-## 安全与兼容性
-
-DeepSeek Harness 插件运行在宿主进程中。安装第三方插件前请检查源码，并优先固定 release tag 或 commit SHA。
-
-插件不访问网络、文件系统、Shell 或凭据。它使用 DeepSeek AI 官方的 `@deepseek-ai/dsh-tools` 注册类型化工具，并使用 `@deepseek-ai/schemastery` 完成配置校验。
-
-当前支持范围、历史验证记录及已知安装限制，见上方[支持的 dsh 版本](#支持的-dsh-版本)。
-
-## License
-
-[MIT](../LICENSE)
+[MIT 许可证](../LICENSE)

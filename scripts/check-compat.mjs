@@ -107,7 +107,7 @@ try {
       '@deepseek-ai/dsh-tools': version,
       '@deepseek-ai/dsh-system-prompt': version,
       '@deepseek-ai/cordis': peers['@deepseek-ai/cordis'],
-      '@deepseek-ai/schemastery': manifest.dependencies['@deepseek-ai/schemastery'],
+      ...manifest.dependencies,
     },
   }, null, 2))
   console.log(`Installing Harness ${version} in a temporary directory`)
@@ -135,12 +135,18 @@ try {
   await cp(join(root, 'scripts/fixtures/web-probe.mjs'), probe)
   await cp(join(root, 'scripts/fixtures/tool-runtime.mjs'), join(profile, 'tool-runtime.mjs'))
   const patch = join(profile, 'compat.patch.json')
-  await writeFile(patch, JSON.stringify([
-    { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
-    { insert: [{ id: 'greet-compat-probe', name: probe }] },
-  ]))
-  await checkWeb(bin, patch)
-  console.log(`PASS Harness ${version}: unit tests, ${published ? 'published' : 'packed'} profile installation, four greetings, invalid arguments, Web login and HTML`)
+  for (const returnVisit of [false, true]) {
+    if (returnVisit) {
+      // Apply the same profile edit the reader makes in the second mission.
+      await writeFile(join(profile, 'cordis.patch.yml'), '- id: greet-tool\n  config:\n    greeting: Moonbase 7 calling\n')
+    }
+    await writeFile(patch, JSON.stringify([
+      { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
+      { insert: [{ id: 'greet-compat-probe', name: probe, config: { returnVisit } }] },
+    ]))
+    await checkWeb(bin, patch)
+  }
+  console.log(`PASS Harness ${version}: unit tests, PTY, ${published ? 'published' : 'packed'} profile installation, four greetings, invalid arguments, Web login and HTML, custom call sign and last visitor after restart`)
 } finally {
   await rm(work, { recursive: true, force: true })
 }

@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import ToolRuntime, { ToolArgsError } from '@deepseek-ai/dsh-tools'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { ToolArgsError } from '@deepseek-ai/dsh-tools'
 
 import * as GreetPlugin from '../index.js'
-import { executeTool, mountTestExecutor } from '../scripts/fixtures/tool-runtime.mjs'
+import { executeTool, mountTestRuntime } from '../scripts/fixtures/tool-runtime.mjs'
 
 const { Config, DEFAULT_CONFIG, apply } = GreetPlugin
 
 function registerTool(config) {
   let tool
   apply({
+    async inject() {}, // This fixture supplies only the greeting service.
     tools: {
       register(definition) {
         tool = definition
@@ -110,13 +110,12 @@ describe('greet plugin', () => {
   it('registers and executes through the real Harness tool runtime', async (t) => {
     const ctx = new Context()
     t.after(() => ctx.fiber.dispose())
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await mountTestExecutor(ctx)
+    await mountTestRuntime(ctx)
     await ctx.plugin(GreetPlugin)
 
-    const schema = ctx.tools.schemas().find(tool => tool.name === 'greet')
+    const schema = ctx.tools.get('greet')
     assert.deepEqual(schema.parameters.required, ['name'])
+    assert.equal(ctx.tools.get('guestbook'), undefined)
 
     const signal = new AbortController().signal
     const result = await executeTool(ctx, {

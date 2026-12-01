@@ -1,5 +1,6 @@
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { z } from 'zod'
 
 export const name = 'greet-tool'
 export const inject = ['tools']
@@ -63,6 +64,18 @@ function resolveConfig(config = {}) {
   }
 }
 
+function visitorName(value, tool) {
+  if (typeof value !== 'string') {
+    throw new TypeError(`${tool}: name must be a string`)
+  }
+  const name = value.trim()
+  if (!name) throw new RangeError(`${tool}: name must not be empty`)
+  if (name.length > MAX_NAME_LENGTH) {
+    throw new RangeError(`${tool}: name must be at most ${MAX_NAME_LENGTH} characters`)
+  }
+  return name
+}
+
 function resolveArguments(args, config) {
   if (typeof args !== 'object' || args === null || Array.isArray(args)) {
     throw new TypeError('greet: arguments must be an object')
@@ -74,17 +87,7 @@ function resolveArguments(args, config) {
     }
   }
 
-  if (typeof args.name !== 'string') {
-    throw new TypeError('greet: name must be a string')
-  }
-
-  const normalizedName = args.name.trim()
-  if (!normalizedName) {
-    throw new RangeError('greet: name must not be empty')
-  }
-  if (normalizedName.length > MAX_NAME_LENGTH) {
-    throw new RangeError(`greet: name must be at most ${MAX_NAME_LENGTH} characters`)
-  }
+  const name = visitorName(args.name, 'greet')
 
   const language = args.language ?? config.defaultLanguage
   if (!LANGUAGES.has(language)) {
@@ -96,7 +99,7 @@ function resolveArguments(args, config) {
     throw new TypeError('greet: style must be "friendly" or "formal"')
   }
 
-  return { name: normalizedName, language, style }
+  return { name, language, style }
 }
 
 export function formatGreeting({ name, language, style }, config = DEFAULT_CONFIG) {
@@ -109,7 +112,59 @@ export function formatGreeting({ name, language, style }, config = DEFAULT_CONFI
   return `${config.greeting}, ${name}${config.punctuation}`
 }
 
-export function apply(ctx, config) {
+async function registerGuestbook(ctx) {
+  const book = await ctx.storageDomain.open({
+    name: 'greet_guestbook',
+    version: 1,
+    global: {
+      schema: z.object({ name: z.string().trim().min(1).max(MAX_NAME_LENGTH).optional() }),
+      initial: {},
+    },
+    tables: {},
+  })
+  ctx.effect(() => () => book.close(), 'greet.closeGuestbook')
+
+  ctx.tools.register(defineTool({
+    name: 'guestbook',
+    description: 'Read the last visitor at Moon Port, or record a name when asked to check someone in. A greeting alone does not check anyone in.',
+    parameters: {
+      action: { type: 'string', enum: ['record', 'last'], required: true },
+      name: { type: 'string', description: 'Visitor name for record. Omit when reading the last visitor.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['recorded', 'last', 'empty'], required: true },
+          name: { type: 'string' },
+        },
+        additionalProperties: false,
+      },
+      render(_args, result) {
+        if (result.status === 'empty') return [{ type: 'text', text: 'The guestbook is empty.' }]
+        const text = result.status === 'recorded'
+          ? `${result.name} checked in.`
+          : `The last visitor was ${result.name}.`
+        return [{ type: 'text', text }]
+      },
+    },
+    async execute(args) {
+      for (const key of Object.keys(args)) {
+        if (key !== 'action' && key !== 'name') throw new TypeError(`guestbook: unsupported argument "${key}"`)
+      }
+      if (args.action === 'record') {
+        const name = visitorName(args.name, 'guestbook')
+        await book.global.set({ name })
+        return { status: 'recorded', name }
+      }
+      if (args.name !== undefined) throw new TypeError('guestbook: omit name when action is "last"')
+      const { name } = book.global.get()
+      return name === undefined ? { status: 'empty' } : { status: 'last', name }
+    },
+  }))
+}
+
+export const apply = (ctx, config) => {
   const resolvedConfig = resolveConfig(config)
 
   ctx.tools.register(defineTool({
@@ -155,4 +210,7 @@ export function apply(ctx, config) {
       }
     },
   }))
+
+  // A minimal tools-only profile can still greet. Web also supplies durable storage.
+  return ctx.inject(['tools', 'storageDomain'], registerGuestbook).then(() => undefined)
 }
