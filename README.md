@@ -9,7 +9,7 @@ You're on arrivals duty at Moon Port. Welcome a visitor, give the port its own c
 Use Node.js 24.22.3 or later in the 24.x line and pnpm 10 (`npm install -g pnpm@10.32.1` if needed). Stop any running dsh Web instance. These commands install the GitHub build into the `web` profile and open it.
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/refs/heads/master.tar.gz
+npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/a53a2b872b4186df295709b551303ae801ee781a.tar.gz
 npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ```
 

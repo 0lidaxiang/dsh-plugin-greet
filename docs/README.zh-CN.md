@@ -9,7 +9,7 @@
 建议使用 Node.js 24.x 的 24.22.3 或更高版本，并准备好 pnpm 10（可用 `npm install -g pnpm@10.32.1` 安装）。先停掉正在运行的 dsh Web，把 GitHub 版装进 `web` Profile，再启动它。
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/refs/heads/master.tar.gz
+npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/a53a2b872b4186df295709b551303ae801ee781a.tar.gz
 npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ```
 
