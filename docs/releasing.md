@@ -11,15 +11,9 @@ This procedure releases only `dsh-plugin-greet` from `0lidaxiang/dsh-plugin-gree
 
 ## Publish through OIDC
 
-Dispatch `.github/workflows/publish.yml` from that release tag with the boolean input `publish=true`. With GitHub CLI, the command is:
+Pushing the matching release tag starts the publish workflow automatically. For a rehearsal, run the workflow manually with the default input `publish=false`.
 
-```sh
-gh workflow run publish.yml --repo 0lidaxiang/dsh-plugin-greet --ref vX.Y.Z -f publish=true
-```
-
-An authenticated GitHub REST workflow-dispatch request is equivalent. Use the available authenticated tool; do not print credentials or depend on a temporary helper from a previous chat.
-
-The workflow checks installation and behavior, validates the tag against the package version, packs and previews publication, then passes the exact tarball to the hosted OIDC publish job. `publish=false` runs a rehearsal without uploading to npm. The `npm-publish` GitHub environment permits `v*` tags. An ordinary release needs no npm write token or interactive npm authentication.
+The workflow checks installation and behavior, validates the tag against the package version, packs and previews publication, then passes the exact tarball to the hosted OIDC publish job. The `npm-publish` GitHub environment permits `v*` tags. An ordinary release needs no npm write token or interactive npm authentication.
 
 The existing npm trusted publisher has these settings:
 
