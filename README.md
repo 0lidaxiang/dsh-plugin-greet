@@ -6,14 +6,14 @@ You're on arrivals duty at Moon Port. Welcome a visitor, give the port its own c
 
 ## Open the port
 
-Use Node.js 24.22.3 or later in the 24.x line and pnpm 10 (`npm install -g pnpm@10.32.1` if needed). Stop any running dsh Web instance. These commands install the GitHub build into the `web` profile and open it.
+Use Node.js 24.22.3 or later in the 24.x line and pnpm 10 (`npm install -g pnpm@10.32.1` if needed). Stop any running dsh Web instance. These commands install the plugin from npm into the `web` profile and open it.
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/a53a2b872b4186df295709b551303ae801ee781a.tar.gz
+npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add dsh-plugin-greet@0.4.0
 npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ```
 
-Open the full launch URL printed by dsh. In the Web UI, choose a configured model and the **Standard** agent preset. Look for **Moon Port · Greet** in the plugin list. This GitHub build includes `greet` and `guestbook`. It still carries version `0.3.6` in its manifest. Installing `0.3.6` from npm gives you the original greeting tool. [Published version and installation instructions](https://github.com/0lidaxiang/dsh-plugin-greet/tree/v0.3.6#install-from-npm)
+Open the full launch URL printed by dsh. In the Web UI, choose a configured model and the **Standard** agent preset. Look for **Moon Port · Greet** in the plugin list. Version `0.4.0` includes the `greet` and `guestbook` tools used below. [Package on npm](https://www.npmjs.com/package/dsh-plugin-greet/v/0.4.0)
 
 ## 1. Welcome Ada
 
@@ -76,7 +76,7 @@ The default config is `greeting: Hello`, `punctuation: "!"`, `defaultLanguage: e
 
 ## Supported dsh versions
 
-Checked December 1, 2026. These are exact host versions for the GitHub build. The two current upstream channels are also available as tagged source releases. [Recommended dsh release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) · [Alpha release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
+The table lists the host versions tested with `dsh-plugin-greet@0.4.0` on December 2, 2026. [Recommended dsh release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) · [Alpha release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
 
 | Harness | Host Node.js requirement | Use |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ The plugin keeps the historical `dsh-tools` peer range for older installations. 
 ## If a mission gets stuck
 
 - **Only a chat reply appears.** Use the Standard preset and ask for `greet` or `guestbook` by name. Expand the tool row to see the result.
-- **The tool is missing.** Run `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config` and look for `greet-tool`. If it is missing, repeat the profile installation above and restart the same profile. If only `guestbook` is missing, check the plugin source and that the profile supplies durable storage. On `0.2.3-alpha.3` you can also type `@` in chat and select the installed plugin to inspect its version and enabled state.
+- **The tool is missing.** Run `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config` and look for `greet-tool`. If it is missing, repeat the profile installation above and restart the same profile. If only `guestbook` is missing, check that you installed version `0.4.0` and that the profile supplies durable storage. On `0.2.3-alpha.3` you can also type `@` in chat and select the installed plugin to inspect its version and enabled state.
 - **The call sign hasn't changed.** Check the active profile, the spelling of `greet-tool` and the tool's language and style. Restart Web after editing the patch.
 - **The browser asks you to sign in.** Open the complete URL printed by the current dsh process, including `?token=…`.
 - **Installation reports a missing peer.** The profile uses the host's tool service. Match your dsh version to the table and check the composed config.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-greet",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Learn DeepSeek Harness plugins by greeting and checking in visitors at Moon Port.",
   "license": "MIT",
   "keywords": [

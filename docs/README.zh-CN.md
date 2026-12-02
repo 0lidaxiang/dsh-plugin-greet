@@ -6,14 +6,14 @@
 
 ## 开港
 
-建议使用 Node.js 24.x 的 24.22.3 或更高版本，并准备好 pnpm 10（可用 `npm install -g pnpm@10.32.1` 安装）。先停掉正在运行的 dsh Web，把 GitHub 版装进 `web` Profile，再启动它。
+建议使用 Node.js 24.x 的 24.22.3 或更高版本，并准备好 pnpm 10（可用 `npm install -g pnpm@10.32.1` 安装）。先停掉正在运行的 dsh Web，从 npm 把插件装进 `web` Profile，再启动它。
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add https://github.com/0lidaxiang/dsh-plugin-greet/archive/a53a2b872b4186df295709b551303ae801ee781a.tar.gz
+npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add dsh-plugin-greet@0.4.0
 npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ```
 
-打开终端打印的完整地址，在 Web 界面选择已配置的模型和**标准模式**。插件列表里可以找到**月球港报到处 · Greet**。这个 GitHub 版带有 `greet` 和 `guestbook` 两个工具，包内版本号暂时沿用 `0.3.6`。从 npm 安装 `0.3.6` 得到的是原版问候工具。[已发布版与安装说明](https://github.com/0lidaxiang/dsh-plugin-greet/blob/v0.3.6/docs/README.zh-CN.md#从-npm-安装)
+打开终端打印的完整地址，在 Web 界面选择已配置的模型和**标准模式**。插件列表里可以找到**月球港报到处 · Greet**。`0.4.0` 提供接下来要用的 `greet` 和 `guestbook` 两个工具。[npm 包页面](https://www.npmjs.com/package/dsh-plugin-greet/v/0.4.0)
 
 ## 第一关 · 接待 Ada
 
@@ -76,7 +76,7 @@ npx @deepseek-ai/dsh@0.2.2-rc.5 web
 
 ## 支持的 dsh 版本
 
-核验日期为 2026 年 12 月 1 日。下表列的是 GitHub 版适配的具体宿主版本。当前两个上游发布渠道都有对应的源码标签。[推荐的 dsh 发布版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) · [预览版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
+下表列出 2026 年 12 月 2 日与 `dsh-plugin-greet@0.4.0` 一起验证过的宿主版本。[推荐的 dsh 发布版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5) · [预览版](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
 
 | Harness | 宿主的 Node.js 要求 | 适用场景 |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ npx @deepseek-ai/dsh@0.2.2-rc.5 web
 ## 卡住时查这里
 
 - **只有聊天回复。** 切到标准模式，明确让模型使用 `greet` 或 `guestbook`，展开工具调用核对结果。
-- **找不到工具。** 运行 `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config`，查找 `greet-tool`。如果没有，重做开港步骤，再启动同一个 Profile。如果只缺 `guestbook`，检查是否装了 GitHub 版，以及当前 Profile 是否提供持久化存储。使用 `0.2.3-alpha.3` 时，还可以在聊天框输入 `@` 选中已安装插件，查看版本和启用状态。
+- **找不到工具。** 运行 `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config`，查找 `greet-tool`。如果没有，重做开港步骤，再启动同一个 Profile。如果只缺 `guestbook`，检查插件版本是否为 `0.4.0`，以及当前 Profile 是否提供持久化存储。使用 `0.2.3-alpha.3` 时，还可以在聊天框输入 `@` 选中已安装插件，查看版本和启用状态。
 - **呼号没变。** 核对当前 Profile、`greet-tool` 拼写以及工具实际收到的语言和语气。编辑配置后重新启动 Web。
 - **浏览器要求登录。** 打开当前 dsh 进程打印的完整地址，保留 `?token=…`。
 - **安装时提示缺少 peer。** Profile 从宿主获取工具服务。先核对 dsh 版本，再用 `--dump-config` 检查最终配置。
