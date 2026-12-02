@@ -42,7 +42,10 @@ jobs:
         run: node --input-type=module -e "import assert from 'node:assert/strict'; import fs from 'node:fs'; const p = JSON.parse(fs.readFileSync('package.json')); assert.equal(process.env.GITHUB_REF, 'refs/tags/v' + p.version)"
       - name: Pack verified package
         run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Inspect packed tarball
+        run: npm pack --dry-run "$RUNNER_TEMP"/dsh-plugin-greet-*.tgz
       - name: Validate packed publication without uploading
+        if: github.event_name == 'push' || inputs.publish
         run: |
           version=$(node -p "require('./package.json').version")
           npm publish "$RUNNER_TEMP/dsh-plugin-greet-$version.tgz" --dry-run --access public --registry=https://registry.npmjs.org
